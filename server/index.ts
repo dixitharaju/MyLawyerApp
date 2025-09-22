@@ -5,6 +5,7 @@ import session from 'express-session';
 import { useLocation } from "wouter";
 import { connectToDatabase } from "./db";
 import dotenv from 'dotenv';
+import path from 'path';
 
 // Load environment variables
 dotenv.config();
@@ -65,14 +66,8 @@ app.use((req, res, next) => {
     // Don't exit - allow the app to run without database for development
   }
 
+  // Register API routes first
   const server = await registerRoutes(app);
-
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
-
-    res.status(status).json({ message });
-  });
 
   // Setup Vite in development mode
   if (app.get("env") === "development") {
@@ -88,11 +83,56 @@ app.use((req, res, next) => {
     serveStatic(app);
   }
 
+  // Catch-all route for client-side routing (MUST BE LAST)
+  app.get("*", (req, res) => {
+    // Don't serve the main app for API routes
+    if (req.path.startsWith("/api/")) {
+      return res.status(404).json({ error: "API endpoint not found" });
+    }
+    
+    // In development mode, this should be handled by Vite middleware
+    // In production, serve the built files
+    if (app.get("env") === "development") {
+      // This should not be reached if Vite is working properly
+      res.status(500).send(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>LawyerConnect - Development Error</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 40px; text-align: center; }
+            .container { max-width: 600px; margin: 0 auto; }
+            .error { color: #e74c3c; margin: 20px 0; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <h1>🤖 LawyerConnect</h1>
+            <p class="error">Development server error: Vite middleware not properly configured.</p>
+            <p>Please restart the development server with: <code>npm run dev</code></p>
+          </div>
+        </body>
+        </html>
+      `);
+    } else {
+      // Production mode - serve built files
+      const clientDistPath = path.join(process.cwd(), "dist", "public");
+      res.sendFile(path.join(clientDistPath, "index.html"));
+    }
+  });
+
+  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+    const status = err.status || err.statusCode || 500;
+    const message = err.message || "Internal Server Error";
+
+    res.status(status).json({ message });
+  });
+
   // Start the server
   const port = parseInt(process.env.PORT || '5000', 10);
   
   const startServer = (port: number) => {
-    server.listen(port, '127.0.0.1', () => {
+    server.listen(port, '0.0.0.0', () => {
       log(`Server running on http://localhost:${port}`);
     }).on('error', (err: NodeJS.ErrnoException) => {
       if (err.code === 'EADDRINUSE') {

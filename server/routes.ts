@@ -453,53 +453,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Catch-all route for client-side routing (MUST BE LAST)
-  app.get("*", (req, res) => {
-    // Don't serve the main app for API routes
-    if (req.path.startsWith("/api/")) {
-      return res.status(404).json({ error: "API endpoint not found" });
-    }
-    
-    // In development mode, if dist/public doesn't exist, serve a simple message
-    if (!fs.existsSync(clientDistPath)) {
-      return res.status(200).send(`
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <title>LawyerConnect - Development Mode</title>
-          <style>
-            body { font-family: Arial, sans-serif; padding: 40px; text-align: center; }
-            .container { max-width: 600px; margin: 0 auto; }
-            .status { color: #666; margin: 20px 0; }
-            .api-status { background: #f0f0f0; padding: 20px; border-radius: 8px; margin: 20px 0; }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <h1>🤖 LawyerConnect</h1>
-            <p class="status">Development server is running!</p>
-            <div class="api-status">
-              <h3>API Endpoints Available:</h3>
-              <ul style="text-align: left; display: inline-block;">
-                <li><code>/api/health</code> - Health check</li>
-                <li><code>/api/auth/*</code> - Authentication endpoints</li>
-                <li><code>/api/chat/*</code> - Chat functionality</li>
-                <li><code>/api/complaints/*</code> - Complaint management</li>
-                <li><code>/api/community/*</code> - Community features</li>
-                <li><code>/api/legal/*</code> - Legal library</li>
-              </ul>
-            </div>
-            <p>To build the frontend, run: <code>npm run build</code></p>
-            <p>Or use Vite dev server for hot reloading</p>
-          </div>
-        </body>
-        </html>
-      `);
-    }
-    
-    // Serve the main app for all other routes
-    res.sendFile(path.join(__dirname, "../dist/public/index.html"));
-  });
+  // API routes only - no catch-all route here
 
   const httpServer = createServer(app);
   return httpServer;

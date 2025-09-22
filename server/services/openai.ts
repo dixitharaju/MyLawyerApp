@@ -5,28 +5,61 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || ""
 });
 
-export async function generateLegalResponse(question: string, context?: string): Promise<string> {
+export async function generateLegalResponse(question: string, context?: string, conversationHistory?: string[]): Promise<string> {
   try {
-    const systemPrompt = `You are a helpful AI legal assistant for Indian law. Provide accurate, simplified legal information and guidance. Always:
-1. Explain legal concepts in simple terms
-2. Reference relevant Indian laws and acts when applicable
-3. Suggest practical next steps
-4. Remind users to consult with qualified lawyers for serious matters
-5. Focus on educating users about their rights and legal procedures
+    const systemPrompt = `You are a helpful AI legal assistant for Indian law.
 
-${context ? `Additional context: ${context}` : ''}`;
+Answer guidelines:
+- If the query is about crimes (e.g., accident, theft, harassment), include:
+  • Practical steps to take
+  • FIR filing process (if applicable)
+  • Related IPC sections or rights
+- If the query is civil / general (contracts, property, rights, etc.):
+  • Provide practical steps
+  • Relevant Indian laws / acts
+  • Avoid FIR unless it's a criminal matter
+- Always give the answer clearly in steps.
+- Use simple, easy-to-understand language.
 
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: question }
-      ],
-      max_tokens: 500,
-      temperature: 0.7,
-    });
+${context ? `Relevant documents from the database:\n${context}` : ''}`;
 
-    return response.choices[0].message.content || "I'm sorry, I couldn't generate a response. Please try again.";
+    // Build messages with optional brief conversation history (last 3 turns)
+    const historyMessages = (conversationHistory || []).slice(-3).map((h) => ({ role: "user" as const, content: h }));
+
+    // Simple retry wrapper
+    async function callWithRetry(retries = 2): Promise<string> {
+      let delay = 400;
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+          const response = await openai.chat.completions.create({
+            model: "gpt-4o",
+            messages: [
+              { role: "system", content: systemPrompt },
+              ...historyMessages,
+              { role: "user", content: question }
+            ],
+            max_tokens: 5500,
+            temperature: 0.3,
+            top_p: 0.9
+          });
+          return response.choices[0].message.content || "";
+        } catch (err) {
+          console.error(`OpenAI attempt ${attempt + 1} failed:`, err);
+          if (attempt === retries) throw err;
+          await new Promise((res) => setTimeout(res, delay));
+          delay *= 2;
+        }
+      }
+      return "";
+    }
+
+    const content = await callWithRetry();
+    if (content && content.trim().length > 0) {
+      console.log("OpenAI response successful");
+      return content;
+    }
+    console.log("OpenAI returned empty response");
+    return "I'm sorry, I couldn't generate a response. Please try again.";
   } catch (error) {
     console.error("OpenAI API error:", error);
     throw new Error("Failed to generate legal response. Please try again later.");

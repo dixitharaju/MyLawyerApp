@@ -1,4 +1,7 @@
 import { MessageCircle, User, Bot, Sparkles } from "lucide-react";
+import React from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 interface ChatMessageProps {
   role: "user" | "assistant";
@@ -21,9 +24,11 @@ export default function ChatMessage({ role, content, timestamp }: ChatMessagePro
         isUser 
           ? "bg-gradient-to-br from-purple-600 to-pink-600 text-white shadow-lg" 
           : "bg-white text-gray-800 shadow-lg border border-gray-100"
-        } p-4 rounded-2xl max-w-xs relative`}
+        } p-4 rounded-2xl max-w-2xl relative`}
       >
-        <p className="text-sm leading-relaxed">{content}</p>
+        <div className="prose prose-sm max-w-none dark:prose-invert">
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+        </div>
         
         {!isUser && (
           <div className="mt-3 pt-2 border-t border-gray-100">
