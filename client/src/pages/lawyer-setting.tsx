@@ -126,7 +126,8 @@ export default function LawyerSetting() {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-gradient-to-b from-slate-900 via-blue-900/20 to-slate-900">
+    <div className="mobile-container">
+      <div className="h-screen flex flex-col bg-gradient-to-b from-slate-900 via-blue-900/20 to-slate-900">
       {/* Header */}
       <header className="bg-white/10 backdrop-blur-sm border-b border-white/20 p-4">
         <div className="flex items-center justify-between">
@@ -425,6 +426,7 @@ export default function LawyerSetting() {
           </Button>
         </div>
       </nav>
+      </div>
     </div>
   );
 }

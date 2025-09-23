@@ -67,7 +67,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Signup route
+  // Signup route (supports user or lawyer). One email can be used only once.
   app.post('/api/auth/signup', async (req, res) => {
     try {
       const signupData = req.body;
@@ -77,10 +77,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Missing required fields" });
       }
 
-      // Check if user already exists
-      const existingUser = await storage.authenticateUser(signupData.email, "");
+      // Enforce unique email across all roles
+      const existingUser = await storage.getUserByEmail(signupData.email);
       if (existingUser) {
-        return res.status(400).json({ error: "User already exists with this email" });
+        return res.status(400).json({ error: "An account already exists with this email" });
       }
 
       // Create user in MongoDB
@@ -106,7 +106,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Login route
   app.post('/api/auth/login', async (req, res) => {
     try {
-      const { email, password } = req.body;
+      const { email, password, role } = req.body;
       
       if (!email || !password) {
         return res.status(400).json({ error: "Email and password are required" });
@@ -115,6 +115,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = await storage.authenticateUser(email, password);
       if (!user) {
         return res.status(401).json({ error: "Invalid credentials" });
+      }
+
+      // Check if the user's role matches the requested role
+      if (role && user.role !== role) {
+        return res.status(403).json({ 
+          error: `Access denied. This account is registered as a ${user.role}, not a ${role}.` 
+        });
       }
 
       // Store user ID in session
@@ -135,6 +142,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Error during login:", error);
+      res.status(500).json({ error: "Failed to login" });
+    }
+  });
+
+  // Lawyer-specific login route
+  app.post('/api/auth/lawyer-login', async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      
+      if (!email || !password) {
+        return res.status(400).json({ error: "Email and password are required" });
+      }
+
+      const user = await storage.authenticateUser(email, password);
+      if (!user) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+
+      // Enforce lawyer role check
+      if (user.role !== 'lawyer') {
+        return res.status(403).json({ 
+          error: "Access denied. This account is not registered as a lawyer." 
+        });
+      }
+
+      // Store user ID in session
+      if (req.session) {
+        req.session.userId = user.id;
+      }
+
+      res.json({ 
+        success: true, 
+        user: {
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          role: user.role,
+          isVerified: user.isVerified
+        }
+      });
+    } catch (error) {
+      console.error("Error during lawyer login:", error);
       res.status(500).json({ error: "Failed to login" });
     }
   });
@@ -178,6 +228,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Lawyer conversation routes (mobile-friendly clients use these)
+  app.get('/api/lawyer/conversations', isLawyer, async (req: any, res) => {
+    try {
+      const lawyerId = req.user.claims.sub;
+      const convs = await storage.getLawyerConversations(lawyerId);
+      res.json(convs);
+    } catch (error) {
+      console.error('Error fetching lawyer conversations:', error);
+      res.status(500).json({ error: 'Failed to fetch conversations' });
+    }
+  });
+
+  app.get('/api/lawyer/conversations/:id/messages', isLawyer, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const conversation = await storage.getConversation(parseInt(id));
+      if (!conversation || conversation.lawyerId !== req.user.claims.sub) {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+      const messages = await storage.getConversationMessages(parseInt(id));
+      res.json(messages);
+    } catch (error) {
+      console.error('Error fetching conversation messages:', error);
+      res.status(500).json({ error: 'Failed to fetch messages' });
+    }
+  });
+
+  app.post('/api/lawyer/conversations/:id/messages', isLawyer, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { content } = req.body;
+      const conversation = await storage.getConversation(parseInt(id));
+      if (!conversation || conversation.lawyerId !== req.user.claims.sub) {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+      const lawyerMessage = await storage.createMessage({
+        conversationId: parseInt(id),
+        role: 'lawyer',
+        content,
+      } as any);
+      res.status(201).json({ lawyerMessage });
+    } catch (error) {
+      console.error('Error sending lawyer message:', error);
+      res.status(500).json({ error: 'Failed to send message' });
+    }
+  });
+
   app.get('/api/chat/conversations', async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -204,6 +301,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Message data:', messageData);
       console.log('User ID:', userId);
       
+      // Authorization: user must own the conversation
+      const conversation = await storage.getConversation(parseInt(id));
+      if (!conversation || conversation.userId !== userId) {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+
       // Create the user message
       const userMessage = await storage.createMessage({
         conversationId: parseInt(id),
@@ -213,6 +316,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log('User message created:', userMessage);
       
+      // For lawyer-user conversations, skip AI reply
+      if (conversation && conversation.type === 'lawyer-user') {
+        try {
+          const mainLine = (messageData.content as string).split('\n')[0].trim().slice(0, 120);
+          if (mainLine) {
+            await storage.updateConversationTitle(parseInt(id), mainLine);
+          }
+        } catch {}
+        return res.status(201).json({ userMessage });
+      }
+
       // Get conversation history for context
       const conversationMessages = await storage.getConversationMessages(parseInt(id));
       console.log('Conversation history length:', conversationMessages.length);
@@ -235,6 +349,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         role: "assistant",
         content: aiResponse
       });
+
+      // Update conversation title to the main content (first user message), max 1 line
+      try {
+        const mainLine = (messageData.content as string).split('\n')[0].trim().slice(0, 120);
+        if (mainLine) {
+          await storage.updateConversationTitle(parseInt(id), mainLine);
+        }
+      } catch (e) {
+        // Non-blocking
+      }
       
       console.log('Assistant message created:', assistantMessage);
       
@@ -257,6 +381,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Fetching messages for conversation:', id);
       console.log('User ID:', userId);
       
+      const conversation = await storage.getConversation(parseInt(id));
+      if (!conversation || conversation.userId !== userId) {
+        return res.status(403).json({ error: 'Access denied' });
+      }
       const messages = await storage.getConversationMessages(parseInt(id));
       console.log('Messages found:', messages.length);
       
@@ -328,16 +456,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Lawyer routes
-  app.get('/api/lawyer/complaints', isAuthenticated, async (req: any, res) => {
+  app.get('/api/lawyer/complaints', isLawyer, async (req: any, res) => {
     try {
-      // Get the user to check if they are a lawyer
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      
-      if (!user || user.role !== 'lawyer') {
-        return res.status(403).json({ error: "Access denied. Only lawyers can access this endpoint." });
-      }
-      
       const complaints = await storage.getAllComplaints();
       res.json(complaints);
     } catch (error) {
@@ -346,18 +466,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  app.put('/api/lawyer/complaints/:id/status', isAuthenticated, async (req: any, res) => {
+  app.put('/api/lawyer/complaints/:id/status', isLawyer, async (req: any, res) => {
     try {
       const { id } = req.params;
       const { status } = req.body;
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      
-      if (!user || user.role !== 'lawyer') {
-        return res.status(403).json({ error: "Access denied. Only lawyers can update complaint status." });
-      }
       
       await storage.updateComplaintStatus(id, status);
+
+      // Auto-create a conversation when a case is approved/in_progress
+      if (status === 'in_progress') {
+        try {
+          const complaint = await storage.getComplaint(id);
+          if (complaint) {
+            const lawyerId = req.user.claims.sub;
+            // Prevent duplicate conversation for the same case
+            const existing = (await storage.getLawyerConversations(lawyerId)).find(c => (c as any).complaintId === id);
+            if (!existing) {
+              await storage.createConversation({
+              userId: complaint.userId,
+              lawyerId,
+              title: `Case ${complaint.complaintNumber}`,
+              type: 'lawyer-user',
+              status: 'active',
+                complaintId: id,
+                complaintNumber: complaint.complaintNumber,
+              } as any);
+            }
+          }
+        } catch (convErr) {
+          console.warn('Failed to auto-create conversation for approved case:', convErr);
+        }
+      }
       res.json({ success: true, message: "Complaint status updated successfully" });
     } catch (error) {
       console.error("Error updating complaint status:", error);
@@ -465,4 +604,24 @@ const isAuthenticated = (req: any, res: any, next: any) => {
     return next();
   }
   res.status(401).json({ error: 'Unauthorized' });
+};
+
+const isLawyer = async (req: any, res: any, next: any) => {
+  try {
+    const userId = req.user?.claims?.sub || (req.session as any)?.userId;
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const user = await storage.getUser(userId);
+    if (!user || user.role !== 'lawyer') {
+      return res.status(403).json({ error: 'Access denied. Only lawyers can access this endpoint.' });
+    }
+
+    req.lawyer = user;
+    next();
+  } catch (error) {
+    console.error('Error checking lawyer role:', error);
+    res.status(500).json({ error: 'Failed to verify lawyer role' });
+  }
 };

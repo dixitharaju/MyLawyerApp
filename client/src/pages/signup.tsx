@@ -138,6 +138,34 @@ export default function SignupPage() {
         <main className="flex-1 overflow-y-auto p-4">
           <Card className="shadow-sm border-0">
             <CardContent className="p-6">
+          {/* Role switcher */}
+          <div className="flex bg-gray-100 rounded-lg p-1 mb-6">
+            <button
+              type="button"
+              onClick={() => setLocation(`/signup?role=user`)}
+              className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all ${
+                role === "user"
+                  ? "bg-white text-blue-600 shadow-sm"
+                  : "text-gray-600 hover:text-gray-900"
+              }`}
+            >
+              <Users className="w-4 h-4 inline mr-2" />
+              User
+            </button>
+            <button
+              type="button"
+              onClick={() => setLocation(`/signup?role=lawyer`)}
+              className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all ${
+                role === "lawyer"
+                  ? "bg-white text-green-600 shadow-sm"
+                  : "text-gray-600 hover:text-gray-900"
+              }`}
+            >
+              <Scale className="w-4 h-4 inline mr-2" />
+              Lawyer
+            </button>
+          </div>
+
               <form onSubmit={handleSubmit} className="space-y-4">
                 {/* Basic Information */}
                 <div className="space-y-4">

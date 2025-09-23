@@ -6,6 +6,7 @@ dotenv.config();
 
 // Use environment variable if available, otherwise use a local MongoDB instance
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/lawyerconnect';
+const MONGODB_URI_ALT = process.env.MONGODB_URI_ALT; // Optional non-SRV URI fallback
 const DB_NAME = process.env.DB_NAME || 'lawyerconnect';
 
 let client: MongoClient;
@@ -14,11 +15,24 @@ let mongoDb: Db;
 export async function connectToDatabase() {
   if (!client) {
     try {
-      client = new MongoClient(MONGODB_URI);
-      await client.connect();
+      // First attempt primary URI
+      try {
+        client = new MongoClient(MONGODB_URI);
+        await client.connect();
+      } catch (primaryError) {
+        // If SRV lookup fails and alt URI provided, try fallback
+        if (MONGODB_URI_ALT) {
+          console.warn('Primary MongoDB URI failed. Attempting fallback URI...');
+          client = new MongoClient(MONGODB_URI_ALT);
+          await client.connect();
+        } else {
+          throw primaryError;
+        }
+      }
+
       mongoDb = client.db(DB_NAME);
       console.log(`Connected to MongoDB database: ${DB_NAME}`);
-      
+
       // Test the connection
       await mongoDb.admin().ping();
       console.log('MongoDB connection test successful');

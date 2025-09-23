@@ -51,12 +51,15 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
   authenticateUser(email: string, password: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   createUserFromSignup(signupData: SignupData): Promise<User>;
   
   // Conversation operations
   createConversation(conversation: InsertConversation): Promise<Conversation>;
   getUserConversations(userId: string): Promise<Conversation[]>;
+  getLawyerConversations(lawyerId: string): Promise<Conversation[]>;
   getConversation(id: number): Promise<Conversation | undefined>;
+  updateConversationTitle(id: number, title: string): Promise<void>;
   
   // Message operations
   createMessage(message: InsertMessage): Promise<Message>;
@@ -312,6 +315,40 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    try {
+      const db = await getDatabase();
+      const collection = db.collection('lega_users');
+      const user = await collection.findOne({ email });
+      if (user) {
+        return {
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          profileImageUrl: user.profileImageUrl || null,
+          role: user.role || 'user',
+          phoneNumber: user.phoneNumber || null,
+          address: user.address || null,
+          barNumber: user.barNumber || null,
+          specialization: user.specialization || null,
+          experience: user.experience || null,
+          isVerified: user.isVerified || false,
+          createdAt: user.createdAt || new Date(),
+          updatedAt: user.updatedAt || new Date(),
+        } as User;
+      }
+    } catch (error) {
+      // fall through to mock
+    }
+    const mock = this.mockUsers.find(u => u.email === email);
+    if (mock) {
+      const { password: _p, ...rest } = mock;
+      return rest as User;
+    }
+    return undefined;
+  }
+
   async createUserFromSignup(userData: SignupData): Promise<User> {
     try {
       const db = await getDatabase();
@@ -386,9 +423,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Conversation operations
-  async createConversation(conversation: InsertConversation): Promise<Conversation> {
+  async createConversation(conversation: InsertConversation & { complaintId?: string; complaintNumber?: string }): Promise<Conversation> {
+    const numericId = this.mockConversations.length + 1;
     const newConversation: Conversation = {
-      id: this.mockConversations.length + 1,
+      id: numericId,
       userId: conversation.userId,
       lawyerId: conversation.lawyerId || null,
       title: conversation.title || null,
@@ -398,32 +436,162 @@ export class DatabaseStorage implements IStorage {
       updatedAt: new Date(),
     };
     this.mockConversations.push(newConversation);
+    // Try to persist in MongoDB with numericId for lookup
+    try {
+      const db = await getDatabase();
+      const collection = db.collection('lega_conversations');
+      await collection.insertOne({
+        numericId,
+        userId: newConversation.userId,
+        lawyerId: newConversation.lawyerId,
+        title: newConversation.title,
+        type: newConversation.type,
+        status: newConversation.status,
+        complaintId: (conversation as any).complaintId || null,
+        complaintNumber: (conversation as any).complaintNumber || null,
+        createdAt: newConversation.createdAt,
+        updatedAt: newConversation.updatedAt,
+      });
+    } catch {}
     return newConversation;
   }
 
+  async updateConversationTitle(id: number, title: string): Promise<void> {
+    try {
+      const db = await getDatabase();
+      const collection = db.collection('lega_conversations');
+      await collection.updateOne({ numericId: id }, { $set: { title, updatedAt: new Date() } });
+    } catch {}
+    try {
+      const conversation = this.mockConversations.find(c => c.id === id);
+      if (conversation) {
+        conversation.title = title;
+        conversation.updatedAt = new Date();
+      }
+    } catch {}
+  }
+
   async getUserConversations(userId: string): Promise<Conversation[]> {
-    return this.mockConversations.filter(conv => conv.userId === userId);
+    try {
+      const db = await getDatabase();
+      const collection = db.collection('lega_conversations');
+      const convs = await collection.find({ userId }).sort({ updatedAt: -1 }).toArray();
+      return convs.map((c: any) => ({
+        id: c.numericId,
+        userId: c.userId,
+        lawyerId: c.lawyerId || null,
+        title: c.title || null,
+        type: c.type || 'ai',
+        status: c.status || 'active',
+        complaintId: c.complaintId || null,
+        complaintNumber: c.complaintNumber || null,
+        createdAt: c.createdAt || new Date(),
+        updatedAt: c.updatedAt || new Date(),
+      })) as unknown as Conversation[];
+    } catch (error) {
+      return this.mockConversations.filter(conv => conv.userId === userId);
+    }
+  }
+
+  async getLawyerConversations(lawyerId: string): Promise<Conversation[]> {
+    try {
+      const db = await getDatabase();
+      const collection = db.collection('lega_conversations');
+      const convs = await collection.find({ lawyerId }).sort({ updatedAt: -1 }).toArray();
+      return convs.map((c: any) => ({
+        id: c.numericId,
+        userId: c.userId,
+        lawyerId: c.lawyerId || null,
+        title: c.title || null,
+        type: c.type || 'lawyer-user',
+        status: c.status || 'active',
+        complaintId: c.complaintId || null,
+        complaintNumber: c.complaintNumber || null,
+        createdAt: c.createdAt || new Date(),
+        updatedAt: c.updatedAt || new Date(),
+      })) as unknown as Conversation[];
+    } catch (error) {
+      return this.mockConversations.filter(conv => conv.lawyerId === lawyerId);
+    }
   }
 
   async getConversation(id: number): Promise<Conversation | undefined> {
+    try {
+      const db = await getDatabase();
+      const collection = db.collection('lega_conversations');
+      const c = await collection.findOne({ numericId: id });
+      if (c) {
+        return {
+          id: c.numericId,
+          userId: c.userId,
+          lawyerId: c.lawyerId || null,
+          title: c.title || null,
+          type: c.type || 'ai',
+          status: c.status || 'active',
+          createdAt: c.createdAt || new Date(),
+          updatedAt: c.updatedAt || new Date(),
+        } as unknown as Conversation;
+      }
+    } catch {}
     return this.mockConversations.find(conv => conv.id === id);
   }
 
   // Message operations
   async createMessage(message: InsertMessage): Promise<Message> {
-    const newMessage: Message = {
-      id: this.mockMessages.length + 1,
-      conversationId: message.conversationId,
-      role: message.role,
-      content: message.content,
-      createdAt: new Date(),
-    };
-    this.mockMessages.push(newMessage);
-    return newMessage;
+    // Persist messages to MongoDB for durability
+    try {
+      const db = await getDatabase();
+      const collection = db.collection('lega_messages');
+
+      const doc = {
+        conversationId: message.conversationId,
+        role: message.role,
+        content: message.content,
+        createdAt: new Date(),
+      };
+
+      const result = await collection.insertOne(doc);
+
+      return {
+        id: (result.insertedId as any).toString(),
+        conversationId: message.conversationId,
+        role: message.role,
+        content: message.content,
+        createdAt: new Date(),
+      } as unknown as Message;
+    } catch (error) {
+      // Fallback to in-memory mock if DB not available
+      const newMessage: Message = {
+        id: this.mockMessages.length + 1,
+        conversationId: message.conversationId,
+        role: message.role,
+        content: message.content,
+        createdAt: new Date(),
+      };
+      this.mockMessages.push(newMessage);
+      return newMessage;
+    }
   }
 
   async getConversationMessages(conversationId: number): Promise<Message[]> {
-    return this.mockMessages.filter(msg => msg.conversationId === conversationId);
+    try {
+      const db = await getDatabase();
+      const collection = db.collection('lega_messages');
+      const docs = await collection
+        .find({ conversationId })
+        .sort({ createdAt: 1 })
+        .toArray();
+
+      return docs.map((m: any) => ({
+        id: (m._id as any).toString(),
+        conversationId: m.conversationId,
+        role: m.role,
+        content: m.content,
+        createdAt: m.createdAt || new Date(),
+      })) as unknown as Message[];
+    } catch (error) {
+      return this.mockMessages.filter(msg => msg.conversationId === conversationId);
+    }
   }
 
   // Legal category operations

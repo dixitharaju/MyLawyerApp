@@ -54,7 +54,7 @@ export default function LawyerChat() {
 
   // Fetch lawyer's client conversations
   const { data: conversations, isError: conversationsError } = useQuery({
-    queryKey: ["lawyer-conversations"],
+    queryKey: ["lawyer-conversations", user?.id],
     queryFn: async () => {
       const userId = sessionStorage.getItem('userId');
       const headers: any = {};
@@ -78,7 +78,7 @@ export default function LawyerChat() {
 
   // Fetch messages for selected conversation
   const { data: conversationMessages, refetch: refetchMessages } = useQuery({
-    queryKey: ["lawyer-messages", selectedConversation],
+    queryKey: ["lawyer-messages", user?.id, selectedConversation],
     queryFn: async () => {
       if (!selectedConversation) return [];
       
@@ -187,7 +187,8 @@ export default function LawyerChat() {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-gradient-to-b from-slate-900 via-blue-900/20 to-slate-900">
+    <div className="mobile-container">
+      <div className="h-screen flex flex-col bg-gradient-to-b from-slate-900 via-blue-900/20 to-slate-900">
       {/* Header */}
       <header className="bg-white/10 backdrop-blur-sm border-b border-white/20 p-4">
         <div className="flex items-center justify-between">
@@ -208,9 +209,9 @@ export default function LawyerChat() {
       {/* Main Content */}
       <main className="flex-1 overflow-hidden">
         {/* Conversations Layout */}
-        <div className="h-full flex">
-          {/* Conversations List */}
-          <div className="w-1/3 bg-white/10 backdrop-blur-sm border-r border-white/20">
+        <div className="h-full flex flex-col md:flex-row">
+          {/* Conversations List - hidden on mobile */}
+          <div className="hidden md:block md:w-1/3 bg-white/10 backdrop-blur-sm border-r border-white/20">
             <div className="p-4">
               <h2 className="text-lg font-semibold text-white mb-4">Client Conversations</h2>
             </div>
@@ -251,6 +252,24 @@ export default function LawyerChat() {
           
           {/* Chat Area */}
           <div className="flex-1 flex flex-col">
+            {/* Mobile conversation selector */}
+            <div className="p-4 md:hidden bg-white/5 border-b border-white/10">
+              <label className="text-xs text-gray-300 block mb-2">Select Conversation</label>
+              <select
+                className="w-full bg-white/10 text-white text-sm rounded-lg p-2 border border-white/20"
+                value={selectedConversation ?? ''}
+                onChange={(e) => setSelectedConversation(Number(e.target.value))}
+              >
+                <option value="" disabled>
+                  Choose conversation
+                </option>
+                {conversations?.map((c: any) => (
+                  <option key={c.id} value={c.id} className="text-black">
+                    {(c.userName || 'Client') + (c.complaintNumber ? ` - ${c.complaintNumber}` : '')}
+                  </option>
+                ))}
+              </select>
+            </div>
             {selectedConversation ? (
               <>
                 {/* Messages */}
@@ -339,6 +358,7 @@ export default function LawyerChat() {
           </Button>
         </div>
       </nav>
+      </div>
     </div>
   );
 }

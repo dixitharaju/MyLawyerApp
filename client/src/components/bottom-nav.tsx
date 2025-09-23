@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Home, Bot, BookOpen, FileText, Users } from "lucide-react";
+import { Home, Bot, BookOpen, FileText, Users, MessageCircle } from "lucide-react";
 import { useLocation } from "wouter";
 
 interface BottomNavProps {
@@ -12,6 +12,7 @@ export default function BottomNav({ activeTab }: BottomNavProps) {
   const navItems = [
     { id: "home", icon: Home, label: "Home", path: "/home" },
     { id: "chat", icon: Bot, label: "AI Chat", path: "/chat" },
+    { id: "lawyer-chat", icon: MessageCircle, label: "Lawyer Chat", path: "/user-lawyer-chat" },
     { id: "legal", icon: BookOpen, label: "Library", path: "/legal-library" },
     { id: "complaint", icon: FileText, label: "Complaints", path: "/complaint" },
     { id: "community", icon: Users, label: "Community", path: "/community" },

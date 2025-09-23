@@ -4,6 +4,7 @@ import LoginPage from "./pages/login";
 import SignupPage from "./pages/signup";
 import HomePage from "./pages/home";
 import ChatPage from "./pages/chat";
+import UserLawyerChatPage from "./pages/user-lawyer-chat";
 import ComplaintPage from "./pages/complaint";
 import CommunityPage from "./pages/community";
 import LegalLibraryPage from "./pages/legal-library";
@@ -32,6 +33,7 @@ function App() {
         <Route path="/signup" component={SignupPage} />
         <Route path="/home" component={HomePage} />
         <Route path="/chat" component={ChatPage} />
+        <Route path="/user-lawyer-chat" component={UserLawyerChatPage} />
         <Route path="/complaint" component={ComplaintPage} />
         <Route path="/community" component={CommunityPage} />
         <Route path="/legal-library" component={LegalLibraryPage} />

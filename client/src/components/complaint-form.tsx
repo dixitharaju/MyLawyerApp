@@ -32,6 +32,10 @@ export default function ComplaintForm() {
         description: "Your complaint has been submitted successfully",
       });
       setFormData({ type: "", subject: "", description: "" });
+      // Navigate to the complaints list so user can see it immediately
+      const url = new URL(window.location.origin + "/complaint");
+      url.searchParams.set('tab', 'list');
+      window.location.href = url.toString();
     },
     onError: (error) => {
       if (isUnauthorizedError(error)) {

@@ -141,7 +141,15 @@ export default function LawyerDashboard() {
           title: "Success",
           description: "Complaint status updated successfully",
         });
-        fetchComplaints(); // Refresh the list
+        // If starting work, navigate to chat
+        if (newStatus === 'in_progress') {
+          // Give backend a moment to create conversation, then go to chat
+          setTimeout(() => {
+            window.location.href = '/lawyer-chat';
+          }, 300);
+        } else {
+          fetchComplaints();
+        }
       } else {
         const errorData = await response.json();
         throw new Error(errorData.error || 'Failed to update status');

@@ -65,6 +65,14 @@ export default function Home() {
                   <span className="text-xs opacity-90 mt-1">Get instant help</span>
                 </Button>
                 <Button 
+                  onClick={() => setLocation("/user-lawyer-chat")}
+                  className="bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-6 rounded-xl text-center hover:from-emerald-600 hover:to-teal-700 transition-all duration-500 h-auto flex flex-col shadow-lg hover:shadow-2xl hover:shadow-emerald-500/25 transform hover:scale-105 hover:-translate-y-1"
+                >
+                  <MessageCircle className="w-8 h-8 mb-3" />
+                  <span className="text-sm font-bold">Lawyer Chat</span>
+                  <span className="text-xs opacity-90 mt-1">Chat with your lawyer</span>
+                </Button>
+                <Button 
                   onClick={() => setLocation("/complaint")}
                   className="bg-gradient-to-br from-cyan-500 to-blue-600 text-white p-6 rounded-xl text-center hover:from-cyan-600 hover:to-blue-700 transition-all duration-500 h-auto flex flex-col shadow-lg hover:shadow-2xl hover:shadow-cyan-500/25 transform hover:scale-105 hover:-translate-y-1"
                 >

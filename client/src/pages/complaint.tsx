@@ -17,14 +17,28 @@ import ComplaintForm from "@/components/complaint-form";
 export default function Complaint() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
-  const [activeTab, setActiveTab] = useState<"form" | "list">("form");
+  const [activeTab, setActiveTab] = useState<"form" | "list">(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get('tab');
+    return tab === 'list' ? 'list' : 'form';
+  });
   const { toast } = useToast();
 
-  const { data: complaints = [] } = useQuery<any[]>({
+  const { data: complaints = [], error: complaintsError } = useQuery<any[]>({
     queryKey: ["/api/complaints"],
     enabled: !!user,
-    // Add refetch interval to dynamically update complaints when changed by admin
-    refetchInterval: 10000, // Refetch every 10 seconds
+    refetchInterval: 5000,
+    refetchOnMount: true,
+    queryFn: async () => {
+      const userId = sessionStorage.getItem('userId');
+      const headers: any = {};
+      if (userId) headers['Authorization'] = `Bearer ${userId}`;
+      const res = await fetch('/api/complaints', { headers });
+      if (!res.ok) {
+        throw new Error('Failed to fetch complaints');
+      }
+      return res.json();
+    },
   });
 
   const getStatusColor = (status: string) => {
@@ -66,14 +80,24 @@ export default function Complaint() {
         <div className="bg-white border-b border-gray-200 flex">
           <Button
             variant={activeTab === "form" ? "default" : "ghost"}
-            onClick={() => setActiveTab("form")}
+            onClick={() => {
+              setActiveTab("form");
+              const url = new URL(window.location.href);
+              url.searchParams.set('tab', 'form');
+              window.history.replaceState({}, '', url.toString());
+            }}
             className="flex-1 rounded-none"
           >
             File Complaint
           </Button>
           <Button
             variant={activeTab === "list" ? "default" : "ghost"}
-            onClick={() => setActiveTab("list")}
+            onClick={() => {
+              setActiveTab("list");
+              const url = new URL(window.location.href);
+              url.searchParams.set('tab', 'list');
+              window.history.replaceState({}, '', url.toString());
+            }}
             className="flex-1 rounded-none"
           >
             My Complaints
@@ -107,6 +131,20 @@ export default function Complaint() {
                           Type: {complaint.type}
                         </span>
                       </div>
+                      {complaint.status === 'in_progress' && (
+                        <div className="mt-3">
+                          <Button
+                            size="sm"
+                            onClick={() => {
+                              // Navigate user to chat page where they can chat with the assigned lawyer
+                              // Reuse existing chat route for now
+                              window.location.href = '/user-lawyer-chat';
+                            }}
+                          >
+                            In Chat with Lawyer
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   )) : (
                     <div className="text-center py-8">

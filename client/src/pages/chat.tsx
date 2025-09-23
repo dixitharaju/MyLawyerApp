@@ -37,7 +37,14 @@ export default function ChatScreen() {
   const [selectedConversation, setSelectedConversation] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
-  // Fetch existing conversations
+  // Restrict AI chat to non-lawyers (users only)
+  useEffect(() => {
+    if (user && (user as any).role === 'lawyer') {
+      window.location.href = '/lawyer-chat';
+    }
+  }, [user]);
+  
+  // Fetch existing conversations (only AI-type)
   const { data: conversations, isError: conversationsError } = useQuery({
     queryKey: ["conversations"],
     queryFn: async () => {
@@ -56,7 +63,9 @@ export default function ChatScreen() {
         throw new Error('Failed to fetch conversations');
       }
       
-      return response.json();
+      const all = await response.json();
+      // Only include AI conversations explicitly
+      return Array.isArray(all) ? all.filter((c: any) => c.type === 'ai') : all;
     },
     enabled: !!user
   });
@@ -162,8 +171,13 @@ export default function ChatScreen() {
       return response.json();
     },
     onSuccess: (data) => {
-      // Add both user and assistant messages to the conversation
-      setMessages(prev => [...prev, data.userMessage, data.assistantMessage]);
+      // Backend returns both messages for AI, only userMessage for lawyer-user
+      if (data.userMessage) {
+        setMessages(prev => [...prev, data.userMessage]);
+      }
+      if (data.assistantMessage) {
+        setMessages(prev => [...prev, data.assistantMessage]);
+      }
       queryClient.invalidateQueries({ queryKey: ["conversations"] });
       refetchMessages();
     },
@@ -211,6 +225,14 @@ export default function ChatScreen() {
     setConversationId(conversationId);
   };
 
+  // Auto-select most recent conversation on load
+  useEffect(() => {
+    if (!selectedConversation && Array.isArray(conversations) && conversations.length > 0) {
+      setSelectedConversation(conversations[0].id);
+      setConversationId(conversations[0].id);
+    }
+  }, [conversations]);
+
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -252,9 +274,7 @@ export default function ChatScreen() {
                   >
                     <div className="flex items-center space-x-2">
                       <MessageCircle className="w-4 h-4 text-blue-400" />
-                      <span className="text-sm text-white truncate">
-                        {conversation.title}
-                      </span>
+                      <span className="text-sm text-white truncate">{conversation.title || 'Conversation'}</span>
                     </div>
                     <p className="text-xs text-gray-400 mt-1">
                       {new Date(conversation.updatedAt).toLocaleDateString()}

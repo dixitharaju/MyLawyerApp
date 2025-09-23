@@ -131,18 +131,33 @@ app.use((req, res, next) => {
   // Start the server
   const port = parseInt(process.env.PORT || '5000', 10);
   
+  let isStarting = false;
   const startServer = (port: number) => {
-    server.listen(port, '0.0.0.0', () => {
-      log(`Server running on http://localhost:${port}`);
-    }).on('error', (err: NodeJS.ErrnoException) => {
-      if (err.code === 'EADDRINUSE') {
-        log(`Port ${port} is in use, trying ${port + 1}`);
-        startServer(port + 1);
-      } else {
-        console.error('Server error:', err);
-        process.exit(1);
-      }
-    });
+    if (isStarting) return; // prevent re-entrancy
+    isStarting = true;
+    const tryListen = (p: number) => {
+      server.once('error', (err: NodeJS.ErrnoException) => {
+        if (err.code === 'EADDRINUSE') {
+          log(`Port ${p} is in use, trying ${p + 1}`);
+          // Close before retrying to avoid ERR_SERVER_ALREADY_LISTEN
+          try {
+            server.close(() => {
+              tryListen(p + 1);
+            });
+          } catch {
+            tryListen(p + 1);
+          }
+        } else {
+          console.error('Server error:', err);
+          process.exit(1);
+        }
+      });
+      server.listen(p, '0.0.0.0', () => {
+        log(`Server running on http://localhost:${p}`);
+        isStarting = false;
+      });
+    };
+    tryListen(port);
   };
   
   startServer(port);

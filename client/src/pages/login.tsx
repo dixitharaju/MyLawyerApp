@@ -35,8 +35,9 @@ export default function LoginPage() {
     setIsLoading(true);
     
     try {
-      // Call the login API
-      const response = await fetch('/api/auth/login', {
+      // Call the appropriate login API based on role
+      const endpoint = role === 'lawyer' ? '/api/auth/lawyer-login' : '/api/auth/login';
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
