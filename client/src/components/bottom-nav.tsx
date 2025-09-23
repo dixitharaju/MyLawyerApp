@@ -19,8 +19,8 @@ export default function BottomNav({ activeTab }: BottomNavProps) {
   ];
 
   return (
-    <nav className="bg-gradient-to-r from-slate-900 to-blue-900 border-t border-blue-800/50 p-3 shadow-2xl backdrop-blur-sm">
-      <div className="flex justify-around">
+    <nav className="bg-gradient-to-r from-slate-900 to-blue-900 border-t border-blue-800/50 px-4 py-2.5 shadow-2xl backdrop-blur-sm">
+      <div className="flex items-center justify-between gap-2">
         {navItems.map((item) => {
           const isActive = activeTab === item.id;
           return (
@@ -28,14 +28,14 @@ export default function BottomNav({ activeTab }: BottomNavProps) {
               key={item.id}
               variant="ghost"
               onClick={() => setLocation(item.path)}
-              className={`flex-1 flex flex-col items-center py-3 px-2 rounded-xl transition-all duration-500 ${
+              className={`flex-1 min-w-0 flex flex-col items-center py-2.5 px-2 rounded-xl transition-all duration-500 ${
                 isActive 
                   ? "text-white bg-gradient-to-r from-blue-600 to-indigo-600 shadow-2xl shadow-blue-500/25 transform scale-105 hover:scale-110" 
                   : "text-slate-400 hover:text-blue-400 hover:bg-slate-800/50 hover:scale-105"
               }`}
             >
-              <item.icon className={`w-5 h-5 mb-1 transition-all duration-300 ${isActive ? 'animate-pulse' : 'hover:scale-110'}`} />
-              <span className="text-xs font-medium">{item.label}</span>
+              <item.icon className={`w-5 h-5 mb-0.5 transition-all duration-300 ${isActive ? 'animate-pulse' : 'hover:scale-110'}`} />
+              <span className="text-[10px] font-medium leading-none truncate max-w-[64px]">{item.label}</span>
             </Button>
           );
         })}

@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Send, Bot, User, Plus, MessageCircle } from "lucide-react";
+import { Send, Bot, User, Plus, MessageCircle, Menu, X } from "lucide-react";
 import ChatMessage from "@/components/chat-message";
 import Header from "@/components/header";
 import BottomNav from "@/components/bottom-nav";
@@ -36,6 +36,7 @@ export default function ChatScreen() {
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [selectedConversation, setSelectedConversation] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   
   // Restrict AI chat to non-lawyers (users only)
   useEffect(() => {
@@ -248,11 +249,16 @@ export default function ChatScreen() {
         
         {/* Main Content */}
         <main className="flex-1 overflow-hidden">
-          {/* Conversations Sidebar */}
           <div className="h-full flex">
-            {/* Conversations List */}
-            <div className="w-1/3 bg-white/10 backdrop-blur-sm border-r border-white/20">
-              <div className="p-4">
+            {/* Collapsible Sidebar */}
+            <div className={`${sidebarOpen ? 'w-72' : 'w-0'} transition-all duration-300 overflow-hidden bg-white/10 backdrop-blur-sm border-r border-white/20`}> 
+              <div className="p-4 flex items-center justify-between">
+                <span className="text-sm font-semibold text-white">Conversations</span>
+                <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(false)} className="text-white">
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+              <div className="px-4">
                 <Button
                   onClick={handleNewConversation}
                   className="w-full bg-blue-600 hover:bg-blue-700 text-white"
@@ -262,13 +268,12 @@ export default function ChatScreen() {
                   New Chat
                 </Button>
               </div>
-              
-              <div className="flex-1 overflow-y-auto">
+              <div className="flex-1 overflow-y-auto mt-2">
                 {conversations?.map((conversation: Conversation) => (
                   <div
                     key={conversation.id}
-                    onClick={() => handleConversationSelect(conversation.id)}
-                    className={`p-4 cursor-pointer border-b border-white/10 hover:bg-white/5 transition-colors ${
+                    onClick={() => { setSelectedConversation(conversation.id); setSidebarOpen(false); }}
+                    className={`px-4 py-3 cursor-pointer border-b border-white/10 hover:bg-white/5 transition-colors ${
                       selectedConversation === conversation.id ? 'bg-white/10' : ''
                     }`}
                   >
@@ -283,39 +288,52 @@ export default function ChatScreen() {
                 ))}
               </div>
             </div>
-            
+
             {/* Chat Area */}
             <div className="flex-1 flex flex-col">
+              <div className="p-2 md:p-3 border-b border-white/10 bg-white/5 flex items-center justify-between">
+                <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(true)} className="text-white">
+                  <Menu className="w-5 h-5" />
+                </Button>
+                <div className="flex-1 text-center">
+                  <span className="text-sm text-white/80">AI Legal Assistant</span>
+                </div>
+                <div className="w-8" />
+              </div>
               {selectedConversation ? (
                 <>
                   {/* Messages */}
-                  <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                    {messages.map((msg) => (
-                      <ChatMessage
-                        key={msg.id}
-                        role={msg.role}
-                        content={msg.content}
-                        timestamp={msg.createdAt}
-                      />
-                    ))}
+                  <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gradient-to-b from-slate-900/40 via-slate-900/10 to-slate-900/40">
+                    {messages.map((msg) => {
+                      const isUser = msg.role === 'user';
+                      return (
+                        <div key={msg.id} className={`max-w-[85%] md:max-w-[70%] ${isUser ? 'ml-auto' : ''}`}>
+                          <ChatMessage
+                            role={msg.role}
+                            content={msg.content}
+                            timestamp={msg.createdAt}
+                          />
+                        </div>
+                      );
+                    })}
                     <div ref={messagesEndRef} />
                   </div>
                   
                   {/* Input Area */}
-                  <div className="p-4 bg-white/5 backdrop-blur-sm border-t border-white/20">
+                  <div className="p-3 md:p-4 bg-white/5 backdrop-blur-sm border-t border-white/20">
                     <div className="flex space-x-2">
                       <Input
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
                         onKeyPress={handleKeyPress}
                         placeholder="Ask your legal question..."
-                        className="flex-1 bg-white/10 border-white/20 text-white placeholder-gray-400"
+                        className="flex-1 bg-white/10 border-white/20 text-white placeholder-gray-400 rounded-lg"
                         disabled={isLoading}
                       />
                       <Button
                         onClick={handleSendMessage}
                         disabled={!message.trim() || isLoading}
-                        className="bg-blue-600 hover:bg-blue-700 text-white"
+                        className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg"
                       >
                         <Send className="w-4 h-4" />
                       </Button>
