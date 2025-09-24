@@ -155,7 +155,7 @@ Answer guidelines:
 
     // Fallback to OpenAI if Gemini failed or not configured
     try {
-    const fallback = await generateLegalResponse(userQuery, context);
+      const fallback = await generateLegalResponse(userQuery, context);
       return fallback;
     } catch (fallbackErr) {
       console.error("OpenAI fallback failed:", fallbackErr);
@@ -230,7 +230,7 @@ Answer guidelines:
 
     // Fallback to OpenAI if Gemini failed or not configured
     try {
-    const fallback = await generateLegalResponse(userQuery, context, conversationHistory);
+      const fallback = await generateLegalResponse(userQuery, context, conversationHistory);
       return fallback.trim();
     } catch (fallbackErr) {
       console.error("Enhanced OpenAI fallback failed:", fallbackErr);

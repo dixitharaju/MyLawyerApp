@@ -81,6 +81,10 @@ export default function UserLawyerChat() {
   const sendMessageMutation = useMutation({
     mutationFn: async (content: string) => {
       if (!selectedConversation) throw new Error('No conversation');
+      // Ensure user is sending to a conversation they own
+      if (!conversations || !conversations.some(c => c.id === selectedConversation)) {
+        throw new Error('Invalid conversation');
+      }
       const userId = sessionStorage.getItem('userId');
       const headers: any = { 'Content-Type': 'application/json' };
       if (userId) headers['Authorization'] = `Bearer ${userId}`;
@@ -105,6 +109,20 @@ export default function UserLawyerChat() {
       setSelectedConversation(conversations[0].id);
     }
   }, [conversations]);
+
+  // Clear local messages when switching conversations to prevent mix-up
+  useEffect(() => {
+    setMessages([]);
+  }, [selectedConversation]);
+
+  // If selected conversation isn't part of this user's list, redirect to first
+  useEffect(() => {
+    if (!conversations || conversations.length === 0) return;
+    const isValid = conversations.some(c => c.id === selectedConversation);
+    if (!isValid) {
+      setSelectedConversation(conversations[0].id);
+    }
+  }, [conversations, selectedConversation]);
 
   return (
     <div className="mobile-container">

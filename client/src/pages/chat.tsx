@@ -166,7 +166,9 @@ export default function ChatScreen() {
       });
       
       if (!response.ok) {
-        throw new Error('Failed to send message');
+        const errorData = await response.json().catch(() => ({}));
+        const errorMessage = errorData.error || `HTTP ${response.status}: Failed to send message`;
+        throw new Error(errorMessage);
       }
       
       return response.json();
@@ -182,10 +184,12 @@ export default function ChatScreen() {
       queryClient.invalidateQueries({ queryKey: ["conversations"] });
       refetchMessages();
     },
-    onError: (error) => {
+    onError: (error: any) => {
+      console.error('Send message error:', error);
+      const errorMessage = error?.message || "Failed to send message";
       toast({
         title: "Error",
-        description: "Failed to send message",
+        description: errorMessage,
         variant: "destructive"
       });
     }

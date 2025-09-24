@@ -50,8 +50,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     // For development purposes only, set a default user if not authenticated
     // In production, you would redirect to login or return 401 Unauthorized
-    // Comment out the default user to enforce authentication
-    // req.user = { claims: { sub: 'user-123456' } };
+    // Only set default user for non-authenticated routes
+    if (req.path.startsWith('/api/chat/') || req.path.startsWith('/api/lawyer/')) {
+      // Don't set default user for protected routes - let them fail with 401
+      return next();
+    }
+    
+    // For other routes, set a default user for development
+    req.user = { claims: { sub: 'user-123456' } };
     next();
   });
 
@@ -207,7 +213,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Chat routes
-  app.post('/api/chat/conversations', async (req: any, res) => {
+  app.post('/api/chat/conversations', isAuthenticated, async (req: any, res) => {
     try {
       const conversationData = req.body;
       const userId = req.user.claims.sub;
@@ -244,7 +250,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
       const conversation = await storage.getConversation(parseInt(id));
-      if (!conversation || conversation.lawyerId !== req.user.claims.sub) {
+      if (!conversation || String(conversation.lawyerId) !== String(req.user.claims.sub)) {
         return res.status(403).json({ error: 'Access denied' });
       }
       const messages = await storage.getConversationMessages(parseInt(id));
@@ -260,14 +266,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { id } = req.params;
       const { content } = req.body;
       const conversation = await storage.getConversation(parseInt(id));
-      if (!conversation || conversation.lawyerId !== req.user.claims.sub) {
+      if (!conversation || String(conversation.lawyerId) !== String(req.user.claims.sub)) {
         return res.status(403).json({ error: 'Access denied' });
       }
       const lawyerMessage = await storage.createMessage({
         conversationId: parseInt(id),
-        role: 'lawyer',
-        content,
-      } as any);
+        role: "lawyer",
+        content
+      });
       res.status(201).json({ lawyerMessage });
     } catch (error) {
       console.error('Error sending lawyer message:', error);
@@ -275,7 +281,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/chat/conversations', async (req: any, res) => {
+  app.get('/api/chat/conversations', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       console.log('Fetching conversations for user:', userId);
@@ -291,19 +297,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/chat/conversations/:id/messages', async (req: any, res) => {
+  app.post('/api/chat/conversations/:id/messages', isAuthenticated, async (req: any, res) => {
     try {
       const { id } = req.params;
       const messageData = req.body;
+      
+      // Check if user is authenticated
+      if (!req.user || !req.user.claims || !req.user.claims.sub) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+      
       const userId = req.user.claims.sub;
       
       console.log('Creating message for conversation:', id);
       console.log('Message data:', messageData);
       console.log('User ID:', userId);
       
+      // Validate message data
+      if (!messageData || !messageData.content || !messageData.content.trim()) {
+        return res.status(400).json({ error: 'Message content is required' });
+      }
+      
       // Authorization: user must own the conversation
       const conversation = await storage.getConversation(parseInt(id));
-      if (!conversation || conversation.userId !== userId) {
+      if (!conversation || String(conversation.userId) !== String(userId)) {
         return res.status(403).json({ error: 'Access denied' });
       }
 
@@ -373,7 +390,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/chat/conversations/:id/messages', async (req: any, res) => {
+  app.get('/api/chat/conversations/:id/messages', isAuthenticated, async (req: any, res) => {
     try {
       const { id } = req.params;
       const userId = req.user.claims.sub;

@@ -161,6 +161,11 @@ export default function LawyerChat() {
     }
   }, [conversationMessages]);
 
+  // Clear local messages when switching conversations to avoid cross-chat bleed
+  useEffect(() => {
+    setMessages([]);
+  }, [selectedConversation]);
+
   const handleSendMessage = async () => {
     if (!message.trim() || !selectedConversation) return;
     

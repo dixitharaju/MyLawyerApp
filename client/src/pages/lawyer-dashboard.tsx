@@ -196,8 +196,8 @@ export default function LawyerDashboard() {
         <header className="bg-white shadow-sm border-b border-gray-200 px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center">
-                <Scale className="w-6 h-6 text-green-600" />
+              <div className="w-10 h-10 rounded-xl overflow-hidden bg-green-100 flex items-center justify-center">
+                <img src="/mylawyer_pp.png" alt="Logo" className="w-10 h-10 object-cover" />
               </div>
               <div>
                 <h1 className="text-lg font-bold text-gray-900">Lawyer Dashboard</h1>

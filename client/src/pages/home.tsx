@@ -34,8 +34,8 @@ export default function Home() {
           <Card className="shadow-2xl border-none bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-600 text-white fade-in hover:shadow-blue-500/25 transition-all duration-500">
             <CardContent className="p-6">
               <div className="flex items-center space-x-4">
-                <div className="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm hover:scale-110 transition-all duration-300">
-                  <Scale className="w-7 h-7 text-white" />
+                <div className="w-14 h-14 rounded-xl overflow-hidden bg-white/20 flex items-center justify-center backdrop-blur-sm hover:scale-110 transition-all duration-300">
+                  <img src="/mylawyer_pp.png" alt="Logo" className="w-14 h-14 object-cover" />
                 </div>
                 <div className="flex-1">
                   <h2 className="text-xl font-bold">

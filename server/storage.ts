@@ -424,7 +424,41 @@ export class DatabaseStorage implements IStorage {
 
   // Conversation operations
   async createConversation(conversation: InsertConversation & { complaintId?: string; complaintNumber?: string }): Promise<Conversation> {
-    const numericId = this.mockConversations.length + 1;
+    // Default to mock sequence in case DB is unavailable
+    let numericId = this.mockConversations.length > 0
+      ? Math.max(...this.mockConversations.map(c => c.id)) + 1
+      : 1;
+
+    // Prefer database-backed atomic counter to avoid collisions across restarts
+    try {
+      const db = await getDatabase();
+      const counters = db.collection('counters');
+      const { value } = await counters.findOneAndUpdate(
+        { _id: 'conversations' },
+        { $inc: { seq: 1 } },
+        { upsert: true, returnDocument: 'after' as const }
+      );
+      if (value && typeof value.seq === 'number') {
+        numericId = value.seq;
+      } else {
+        // If counter doesn't have seq yet, initialize based on existing conversations
+        const convs = await db.collection('lega_conversations')
+          .find({}, { projection: { numericId: 1 } })
+          .sort({ numericId: -1 })
+          .limit(1)
+          .toArray();
+        const maxExisting = convs[0]?.numericId || 0;
+        numericId = Math.max(numericId, maxExisting + 1);
+        await counters.updateOne(
+          { _id: 'conversations' },
+          { $set: { seq: numericId } },
+          { upsert: true }
+        );
+      }
+    } catch (e) {
+      // DB not available — continue with mock-derived numericId
+    }
+
     const newConversation: Conversation = {
       id: numericId,
       userId: conversation.userId,
@@ -435,8 +469,11 @@ export class DatabaseStorage implements IStorage {
       createdAt: new Date(),
       updatedAt: new Date(),
     };
+
+    // Keep in-memory mirror for resiliency
     this.mockConversations.push(newConversation);
-    // Try to persist in MongoDB with numericId for lookup
+
+    // Persist in MongoDB with numericId for lookup
     try {
       const db = await getDatabase();
       const collection = db.collection('lega_conversations');
@@ -452,7 +489,12 @@ export class DatabaseStorage implements IStorage {
         createdAt: newConversation.createdAt,
         updatedAt: newConversation.updatedAt,
       });
-    } catch {}
+      console.log('Conversation stored in database successfully');
+    } catch (error) {
+      console.error('Failed to store conversation in database:', error);
+      console.log('Using mock storage for conversation');
+    }
+
     return newConversation;
   }
 
@@ -516,11 +558,16 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getConversation(id: number): Promise<Conversation | undefined> {
+    console.log(`getConversation called with id: ${id}`);
     try {
       const db = await getDatabase();
+      console.log('Database connection successful');
       const collection = db.collection('lega_conversations');
+      console.log('Collection accessed');
       const c = await collection.findOne({ numericId: id });
+      console.log('Database query result:', c);
       if (c) {
+        console.log('Found conversation in database');
         return {
           id: c.numericId,
           userId: c.userId,
@@ -532,8 +579,13 @@ export class DatabaseStorage implements IStorage {
           updatedAt: c.updatedAt || new Date(),
         } as unknown as Conversation;
       }
-    } catch {}
-    return this.mockConversations.find(conv => conv.id === id);
+    } catch (error) {
+      console.error('DB error in getConversation:', error);
+    }
+    console.log('Falling back to mock data, total conversations:', this.mockConversations.length);
+    const mockConv = this.mockConversations.find(conv => conv.id === id);
+    console.log('Found in mock:', mockConv);
+    return mockConv;
   }
 
   // Message operations
