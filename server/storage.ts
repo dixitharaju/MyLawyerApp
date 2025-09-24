@@ -605,7 +605,7 @@ export class DatabaseStorage implements IStorage {
       const result = await collection.insertOne(doc);
 
       return {
-        id: (result.insertedId as any).toString(),
+        id: parseInt((result.insertedId as any).toString().slice(-8), 16) || Date.now(),
         conversationId: message.conversationId,
         role: message.role,
         content: message.content,
@@ -634,8 +634,8 @@ export class DatabaseStorage implements IStorage {
         .sort({ createdAt: 1 })
         .toArray();
 
-      return docs.map((m: any) => ({
-        id: (m._id as any).toString(),
+      return docs.map((m: any, index: number) => ({
+        id: parseInt((m._id as any).toString().slice(-8), 16) || (index + 1), // Convert ObjectId to number
         conversationId: m.conversationId,
         role: m.role,
         content: m.content,

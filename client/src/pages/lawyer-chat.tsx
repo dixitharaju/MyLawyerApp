@@ -39,6 +39,7 @@ export default function LawyerChat() {
   const [isLoading, setIsLoading] = useState(false);
   const [selectedConversation, setSelectedConversation] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const currentConversationRef = useRef<number | null>(null);
   
   // Redirect to dashboard if user is not a lawyer
   useEffect(() => {
@@ -135,10 +136,19 @@ export default function LawyerChat() {
       return response.json();
     },
     onSuccess: (data) => {
+      console.log('LawyerChat - Message sent successfully:', data);
       // Add lawyer message to the conversation
-      setMessages(prev => [...prev, data.lawyerMessage]);
+      setMessages(prev => {
+        console.log('LawyerChat - Previous messages:', prev);
+        const newMessages = [...prev, data.lawyerMessage];
+        console.log('LawyerChat - New messages after adding:', newMessages);
+        return newMessages;
+      });
       queryClient.invalidateQueries({ queryKey: ["lawyer-conversations"] });
-      refetchMessages();
+      // Refetch messages to ensure consistency
+      setTimeout(() => {
+        refetchMessages();
+      }, 200);
     },
     onError: (error) => {
       toast({
@@ -156,14 +166,17 @@ export default function LawyerChat() {
 
   // Update messages when conversation messages change
   useEffect(() => {
-    if (conversationMessages) {
+    if (conversationMessages && selectedConversation === currentConversationRef.current) {
+      console.log('LawyerChat - Setting messages from API:', conversationMessages);
       setMessages(conversationMessages);
     }
-  }, [conversationMessages]);
+  }, [conversationMessages, selectedConversation]);
 
   // Clear local messages when switching conversations to avoid cross-chat bleed
   useEffect(() => {
-    setMessages([]);
+    if (selectedConversation !== null) {
+      setMessages([]);
+    }
   }, [selectedConversation]);
 
   const handleSendMessage = async () => {
@@ -181,6 +194,7 @@ export default function LawyerChat() {
   };
 
   const handleConversationSelect = (conversationId: number) => {
+    currentConversationRef.current = conversationId;
     setSelectedConversation(conversationId);
   };
 
