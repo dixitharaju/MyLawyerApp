@@ -130,7 +130,7 @@ export default function LawyerSetting() {
       <div className="h-screen flex flex-col bg-gradient-to-b from-slate-900 via-blue-900/20 to-slate-900">
       {/* Header */}
       <header className="bg-white/10 backdrop-blur-sm border-b border-white/20 p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between max-w-md mx-auto w-full">
           <h1 className="text-xl font-bold text-white">Settings</h1>
           <Button
             variant="ghost"
@@ -144,7 +144,7 @@ export default function LawyerSetting() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto p-4 space-y-4">
+      <main className="flex-1 overflow-y-auto p-4 space-y-4 max-w-md mx-auto w-full">
         {/* Profile Section */}
         <Card className="bg-white/5 backdrop-blur-sm border-white/10">
           <CardContent className="p-4 space-y-4">
@@ -396,7 +396,7 @@ export default function LawyerSetting() {
 
       {/* Bottom Navigation */}
       <nav className="bg-white border-t border-gray-200 px-4 py-2">
-        <div className="flex items-center justify-around">
+        <div className="flex items-center justify-around max-w-md mx-auto w-full">
           <Button
             variant="ghost"
             size="sm"

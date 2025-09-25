@@ -38,6 +38,16 @@ export default function UserLawyerChat() {
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  // Scroll to bottom when messages change
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
 
   // Fetch lawyer-user conversations for this user
   const { data: conversations } = useQuery<Conversation[]>({
@@ -48,9 +58,9 @@ export default function UserLawyerChat() {
       if (userId) headers['Authorization'] = `Bearer ${userId}`;
       const res = await fetch('/api/chat/conversations', { headers });
       if (!res.ok) throw new Error('Failed to load');
-      const convs = await res.json();
-      // Filter to lawyer-user type
-      return convs.filter((c: Conversation) => c.type === 'lawyer-user');
+      const allConversations = await res.json();
+      // Filter out resolved conversations
+      return allConversations.filter((conv: Conversation) => conv.status !== 'resolved');
     },
     enabled: !!user,
   });
@@ -164,7 +174,7 @@ export default function UserLawyerChat() {
         <main className="flex-1 overflow-y-auto p-4 space-y-4">
           {selectedConversation ? (
             messages.map((m) => (
-              <ChatMessage key={m.id} role={m.role === 'lawyer' ? 'assistant' : 'user'} content={m.content} timestamp={m.createdAt} />
+              <ChatMessage key={m.id} role={m.role} content={m.content} timestamp={m.createdAt} />
             ))
           ) : (
             <div className="text-center text-gray-300 mt-10">
@@ -176,15 +186,20 @@ export default function UserLawyerChat() {
         </main>
 
         {/* Input */}
-        <div className="p-4 bg-white border-t">
-          <div className="flex space-x-2">
+        <div className="p-4 bg-white/10 backdrop-blur-sm border-t border-white/20">
+          <div className="flex space-x-2 max-w-2xl mx-auto">
             <Input
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Type your message..."
               disabled={!selectedConversation}
+              className="flex-1 bg-white/20 border-white/30 text-white placeholder-gray-400 focus:border-blue-400"
             />
-            <Button onClick={() => sendMessageMutation.mutate(message)} disabled={!message.trim() || !selectedConversation}>
+            <Button 
+              onClick={() => sendMessageMutation.mutate(message)} 
+              disabled={!message.trim() || !selectedConversation}
+              className="bg-blue-600 hover:bg-blue-700 text-white transition-colors duration-200"
+            >
               <Send className="w-4 h-4" />
             </Button>
           </div>

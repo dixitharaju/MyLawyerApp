@@ -7,7 +7,7 @@ export default function Header() {
 
   return (
     <header className="bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 text-white p-4 shadow-lg border-b border-blue-800/50">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between max-w-md mx-auto w-full">
         <div className="flex items-center space-x-3">
           <div className="w-12 h-12 rounded-xl overflow-hidden flex items-center justify-center shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 bg-white/10">
             <img src="/mylawyer_pp.png" alt="Logo" className="w-12 h-12 object-cover" />

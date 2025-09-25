@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Send, User, Plus, MessageCircle, ArrowLeft, Settings } from "lucide-react";
+import { Send, User, Plus, MessageCircle, ArrowLeft, Settings, Menu } from "lucide-react";
 import ChatMessage from "@/components/chat-message";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -24,6 +24,7 @@ type Conversation = {
   userName: string;
   complaintId?: string;
   complaintNumber?: string;
+  status?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -38,15 +39,16 @@ export default function LawyerChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedConversation, setSelectedConversation] = useState<number | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const currentConversationRef = useRef<number | null>(null);
-  
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
   // Redirect to dashboard if user is not a lawyer
   useEffect(() => {
-    console.log('LawyerChat - Current user:', user);
-    console.log('LawyerChat - User role:', user?.role);
-    console.log('LawyerChat - Session storage userId:', sessionStorage.getItem('userId'));
-    
     if (user && user.role !== 'lawyer') {
       console.log('LawyerChat - Redirecting non-lawyer to home');
       window.location.href = '/home';
@@ -72,7 +74,11 @@ export default function LawyerChat() {
         throw new Error('Failed to fetch conversations');
       }
       
-      return response.json();
+      const allConversations = await response.json();
+      // Filter out conversations with resolved complaints
+      return allConversations.filter((conv: Conversation) => 
+        !conv.complaintId || conv.status !== 'resolved'
+      ) as Conversation[];
     },
     enabled: !!user && user.role === 'lawyer'
   });
@@ -136,19 +142,10 @@ export default function LawyerChat() {
       return response.json();
     },
     onSuccess: (data) => {
-      console.log('LawyerChat - Message sent successfully:', data);
       // Add lawyer message to the conversation
-      setMessages(prev => {
-        console.log('LawyerChat - Previous messages:', prev);
-        const newMessages = [...prev, data.lawyerMessage];
-        console.log('LawyerChat - New messages after adding:', newMessages);
-        return newMessages;
-      });
+      setMessages(prev => [...prev, data.lawyerMessage]);
       queryClient.invalidateQueries({ queryKey: ["lawyer-conversations"] });
-      // Refetch messages to ensure consistency
-      setTimeout(() => {
-        refetchMessages();
-      }, 200);
+      refetchMessages();
     },
     onError: (error) => {
       toast({
@@ -161,22 +158,28 @@ export default function LawyerChat() {
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (chatContainerRef.current) {
+      const shouldAutoScroll = 
+        chatContainerRef.current.scrollHeight - chatContainerRef.current.scrollTop 
+        <= chatContainerRef.current.clientHeight + 100;
+      
+      if (shouldAutoScroll) {
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
   }, [messages]);
 
   // Update messages when conversation messages change
   useEffect(() => {
-    if (conversationMessages && selectedConversation === currentConversationRef.current) {
-      console.log('LawyerChat - Setting messages from API:', conversationMessages);
+    if (conversationMessages) {
       setMessages(conversationMessages);
+      scrollToBottom();
     }
-  }, [conversationMessages, selectedConversation]);
+  }, [conversationMessages]);
 
   // Clear local messages when switching conversations to avoid cross-chat bleed
   useEffect(() => {
-    if (selectedConversation !== null) {
-      setMessages([]);
-    }
+    setMessages([]);
   }, [selectedConversation]);
 
   const handleSendMessage = async () => {
@@ -194,7 +197,6 @@ export default function LawyerChat() {
   };
 
   const handleConversationSelect = (conversationId: number) => {
-    currentConversationRef.current = conversationId;
     setSelectedConversation(conversationId);
   };
 
@@ -210,32 +212,41 @@ export default function LawyerChat() {
       <div className="h-screen flex flex-col bg-gradient-to-b from-slate-900 via-blue-900/20 to-slate-900">
       {/* Header */}
       <header className="bg-white/10 backdrop-blur-sm border-b border-white/20 p-4">
-        <div className="flex items-center justify-between">
-          <Button 
-            variant="ghost" 
-            size="sm"
-            onClick={() => setLocation('/lawyer-dashboard')}
-            className="text-white hover:text-blue-300"
-          >
-            <ArrowLeft className="w-5 h-5 mr-2" />
-            Back to Dashboard
-          </Button>
+        <div className="flex items-center justify-between max-w-md mx-auto w-full">
+          <div className="flex items-center space-x-2">
+            <Button 
+              variant="ghost" 
+              size="icon"
+              onClick={() => setLocation('/lawyer-dashboard')}
+              className="text-white hover:text-blue-300"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setSidebarOpen(true)}
+              className="text-white hover:text-blue-300 md:hidden"
+            >
+              <Menu className="w-5 h-5" />
+            </Button>
+          </div>
           <h1 className="text-xl font-bold text-white">Client Conversations</h1>
-          <div className="w-10"></div> {/* Empty div for flex spacing */}
+          <div className="w-10" />
         </div>
       </header>
       
       {/* Main Content */}
       <main className="flex-1 overflow-hidden">
         {/* Conversations Layout */}
-        <div className="h-full flex flex-col md:flex-row">
-          {/* Conversations List - hidden on mobile */}
-          <div className="hidden md:block md:w-1/3 bg-white/10 backdrop-blur-sm border-r border-white/20">
+        <div className="h-full flex flex-col md:flex-row max-w-md mx-auto w-full">
+          {/* Conversations List - reverted to simple slider on mobile */}
+          <div className={`${sidebarOpen ? 'w-80' : 'w-0'} transition-all duration-300 overflow-hidden bg-white/10 backdrop-blur-sm border-r border-white/20 md:w-1/3 md:block`}>
             <div className="p-4">
               <h2 className="text-lg font-semibold text-white mb-4">Client Conversations</h2>
             </div>
             
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 overflow-y-auto max-h-[calc(100vh-200px)] scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-transparent">
               {conversations?.map((conversation: Conversation) => (
                 <div
                   key={conversation.id}
@@ -251,11 +262,11 @@ export default function LawyerChat() {
                     </span>
                   </div>
                   {conversation.complaintNumber && (
-                    <p className="text-xs text-blue-300 mt-1">
+                    <p className="text-xs text-blue-300 mt-1 pl-6">
                       Case: {conversation.complaintNumber}
                     </p>
                   )}
-                  <p className="text-xs text-gray-400 mt-1">
+                  <p className="text-xs text-gray-400 mt-1 pl-6">
                     {new Date(conversation.updatedAt).toLocaleDateString()}
                   </p>
                 </div>
@@ -296,7 +307,7 @@ export default function LawyerChat() {
                   {messages.map((msg) => (
                     <ChatMessage
                       key={msg.id}
-                      role={msg.role === "lawyer" ? "user" : "assistant"}
+                      role={msg.role}
                       content={msg.content}
                       timestamp={msg.createdAt}
                     />
@@ -305,20 +316,20 @@ export default function LawyerChat() {
                 </div>
                 
                 {/* Input Area */}
-                <div className="p-4 bg-white/5 backdrop-blur-sm border-t border-white/20">
-                  <div className="flex space-x-2">
+                <div className="p-4 bg-white/10 backdrop-blur-sm border-t border-white/20">
+                  <div className="flex space-x-2 max-w-2xl mx-auto">
                     <Input
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       onKeyPress={handleKeyPress}
                       placeholder="Type your response to client..."
-                      className="flex-1 bg-white/10 border-white/20 text-white placeholder-gray-400"
+                      className="flex-1 bg-white/20 border-white/30 text-white placeholder-gray-400 focus:border-blue-400"
                       disabled={isLoading}
                     />
                     <Button
                       onClick={handleSendMessage}
                       disabled={!message.trim() || isLoading}
-                      className="bg-blue-600 hover:bg-blue-700 text-white"
+                      className="bg-blue-600 hover:bg-blue-700 text-white transition-colors duration-200"
                     >
                       <Send className="w-4 h-4" />
                     </Button>
@@ -347,7 +358,7 @@ export default function LawyerChat() {
       
       {/* Bottom Navigation */}
       <nav className="bg-white border-t border-gray-200 px-4 py-2">
-        <div className="flex items-center justify-around">
+        <div className="flex items-center justify-around max-w-md mx-auto w-full">
           <Button
             variant="ghost"
             size="sm"

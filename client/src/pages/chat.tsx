@@ -253,12 +253,12 @@ export default function ChatScreen() {
         
         {/* Main Content */}
         <main className="flex-1 overflow-hidden">
-          <div className="h-full flex">
-            {/* Collapsible Sidebar */}
-            <div className={`${sidebarOpen ? 'w-72' : 'w-0'} transition-all duration-300 overflow-hidden bg-white/10 backdrop-blur-sm border-r border-white/20`}> 
+          <div className="h-full flex max-w-md mx-auto w-full">
+            {/* Collapsible Sidebar (reverted to simple slider) */}
+            <div className={`${sidebarOpen ? 'w-72' : 'w-0'} transition-all duration-300 overflow-hidden bg-white/10 backdrop-blur-sm border-r border-white/20`}>
               <div className="p-4 flex items-center justify-between">
                 <span className="text-sm font-semibold text-white">Conversations</span>
-                <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(false)} className="text-white">
+                <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(false)} className="text-white md:hidden">
                   <X className="w-4 h-4" />
                 </Button>
               </div>

@@ -54,9 +54,10 @@ export default function LoginPage() {
         throw new Error(result.error || 'Login failed');
       }
       
-      // Store user ID in session storage for persistence
+      // Store user ID and role in session storage for persistence
       if (result.user && result.user.id) {
         sessionStorage.setItem('userId', result.user.id);
+        sessionStorage.setItem('userRole', role);
       }
       
       toast({
@@ -65,13 +66,11 @@ export default function LoginPage() {
       });
 
       // Redirect based on role
-      setTimeout(() => {
-        if (role === "lawyer") {
-          window.location.href = "/lawyer-dashboard";
-        } else {
-          window.location.href = "/home";
-        }
-      }, 1000);
+      if (role === "lawyer") {
+        window.location.href = "/lawyer-dashboard";
+      } else {
+        window.location.href = "/home";
+      }
       
     } catch (error) {
       console.error('Login error:', error);

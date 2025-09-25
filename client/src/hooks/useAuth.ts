@@ -17,11 +17,16 @@ export function useAuth() {
       // Get userId from sessionStorage if available
       const userId = sessionStorage.getItem('userId');
       console.log('useAuth - userId from sessionStorage:', userId);
-      const headers: HeadersInit = {};
       
-      if (userId) {
-        headers['Authorization'] = `Bearer ${userId}`;
+      if (!userId) {
+        console.log('useAuth - No userId found in sessionStorage');
+        return null;
       }
+
+      const headers: HeadersInit = {
+        'Authorization': `Bearer ${userId}`,
+        'Content-Type': 'application/json'
+      };
       
       console.log('useAuth - Fetching user with headers:', headers);
       const response = await fetch("/api/auth/user", { headers });
