@@ -32,7 +32,7 @@ export default function Profile() {
       });
       // Clear user ID from sessionStorage
       sessionStorage.removeItem('userId');
-      window.location.href = "/home";
+      window.location.href = "/login";
     } catch (error) {
       console.error('Logout failed', error);
     }

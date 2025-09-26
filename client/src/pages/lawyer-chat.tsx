@@ -47,7 +47,12 @@ export default function LawyerChat() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  // Redirect to dashboard if user is not a lawyer
+  // Redirect if not lawyer
+  useEffect(() => {
+    if (user && user.role !== 'lawyer') {
+      window.location.href = '/home';
+    }
+  }, [user]);
   useEffect(() => {
     if (user && user.role !== 'lawyer') {
       console.log('LawyerChat - Redirecting non-lawyer to home');

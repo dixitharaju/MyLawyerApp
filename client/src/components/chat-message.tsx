@@ -4,34 +4,25 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 interface ChatMessageProps {
-  role: "user" | "assistant" | "lawyer";
+  role: "user" | "assistant";
   content: string;
   timestamp: string;
 }
 
 export default function ChatMessage({ role, content, timestamp }: ChatMessageProps) {
   const isUser = role === "user";
-  const isLawyer = role === "lawyer";
   
   return (
     <div className={`flex items-start space-x-3 ${isUser ? "justify-end" : ""}`}>
-      {!isUser && !isLawyer && (
+      {!isUser && (
         <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-600 rounded-full flex items-center justify-center shadow-lg">
           <Bot className="w-5 h-5 text-white" />
-        </div>
-      )}
-      
-      {isLawyer && (
-        <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-full flex items-center justify-center shadow-lg">
-          <MessageCircle className="w-5 h-5 text-white" />
         </div>
       )}
       
       <div className={`${
         isUser 
           ? "bg-gradient-to-br from-purple-600 to-pink-600 text-white shadow-lg" 
-          : isLawyer
-          ? "bg-gradient-to-br from-indigo-500 to-blue-600 text-white shadow-lg"
           : "bg-white text-gray-800 shadow-lg border border-gray-100"
         } p-4 rounded-2xl max-w-2xl relative`}
       >

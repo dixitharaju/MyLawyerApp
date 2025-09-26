@@ -27,6 +27,7 @@ type Conversation = {
   status: string;
   createdAt: string;
   updatedAt: string;
+  complaintNumber: string;
 };
 
 export default function UserLawyerChat() {
@@ -56,11 +57,21 @@ export default function UserLawyerChat() {
       const userId = sessionStorage.getItem('userId');
       const headers: any = {};
       if (userId) headers['Authorization'] = `Bearer ${userId}`;
+      // Changed back to /api/chat/conversations to get user's conversations
       const res = await fetch('/api/chat/conversations', { headers });
       if (!res.ok) throw new Error('Failed to load');
       const allConversations = await res.json();
-      // Filter out resolved conversations
-      return allConversations.filter((conv: Conversation) => conv.status !== 'resolved');
+      // Filter conversations to show only:
+      // 1. Unresolved conversations
+      // 2. Conversations with assigned lawyers
+      // 3. Conversations that belong to the current user
+      // 4. Conversations that have complaint numbers
+      return allConversations.filter((conv: Conversation) => 
+        conv.status !== 'resolved' && 
+        conv.lawyerId !== null &&
+        conv.complaintNumber &&
+        conv.userId === userId
+      );
     },
     enabled: !!user,
   });
@@ -156,12 +167,12 @@ export default function UserLawyerChat() {
                 onValueChange={(value) => setSelectedConversation(Number(value))}
               >
                 <SelectTrigger className="mt-1 bg-white/10 text-white border-white/20">
-                  <SelectValue placeholder={conversations && conversations.length > 0 ? 'Choose conversation' : 'No conversations yet'} />
+                  <SelectValue placeholder={conversations && conversations.length > 0 ? 'Select a case number' : 'No cases available'} />
                 </SelectTrigger>
                 <SelectContent>
                   {conversations?.map((c) => (
                     <SelectItem key={c.id} value={String(c.id)}>
-                      {(c.title || 'Case')}
+                      {c.complaintNumber}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -174,7 +185,7 @@ export default function UserLawyerChat() {
         <main className="flex-1 overflow-y-auto p-4 space-y-4">
           {selectedConversation ? (
             messages.map((m) => (
-              <ChatMessage key={m.id} role={m.role} content={m.content} timestamp={m.createdAt} />
+              <ChatMessage key={m.id} role={m.role === 'lawyer' ? 'assistant' : 'user'} content={m.content} timestamp={m.createdAt} />
             ))
           ) : (
             <div className="text-center text-gray-300 mt-10">
@@ -186,19 +197,17 @@ export default function UserLawyerChat() {
         </main>
 
         {/* Input */}
-        <div className="p-4 bg-white/10 backdrop-blur-sm border-t border-white/20">
-          <div className="flex space-x-2 max-w-2xl mx-auto">
+        <div className="p-4 bg-white border-t">
+          <div className="flex space-x-2">
             <Input
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Type your message..."
               disabled={!selectedConversation}
-              className="flex-1 bg-white/20 border-white/30 text-white placeholder-gray-400 focus:border-blue-400"
             />
             <Button 
               onClick={() => sendMessageMutation.mutate(message)} 
               disabled={!message.trim() || !selectedConversation}
-              className="bg-blue-600 hover:bg-blue-700 text-white transition-colors duration-200"
             >
               <Send className="w-4 h-4" />
             </Button>
