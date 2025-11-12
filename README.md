@@ -1,3 +1,4 @@
+
 # ⚖️ MyLawyer: AI-Powered Legal Assistance  
 
 ![License](https://img.shields.io/badge/license-Academic-blue.svg)
@@ -6,20 +7,27 @@
 ![Platform](https://img.shields.io/badge/platform-ReactNative%20|%20Node.js%20|%20MongoDB-orange)
 ![AI](https://img.shields.io/badge/AI-RAG%20|%20Gemini%20API%20|%20Qdrant-purple)
 
-> **An AI-driven mobile legal assistant that simplifies access to justice through natural language conversations and smart automation.**
+> **An AI-powered mobile application that simplifies access to legal information and justice through intelligent automation and conversation.**
 
 ---
 
 ## 🧭 Overview  
 
-**MyLawyer** bridges the gap between people and legal knowledge by offering an **AI-powered chatbot**, **legal resource library**, and **complaint management system** — all within a single, secure mobile app.  
-It provides instant answers to legal queries using **Retrieval-Augmented Generation (RAG)** with **Google Gemini API** and **Qdrant Cloud**, helping users understand their rights and take informed action.
+**MyLawyer** is an AI-powered legal assistant designed to make legal guidance more accessible, understandable, and affordable.  
+Using **Retrieval-Augmented Generation (RAG)** with **Google Gemini API** and **Qdrant Cloud**, the app delivers contextual and source-backed legal information in natural language.  
+
+The system integrates:
+- A smart AI chatbot for legal queries  
+- A complaint filing and tracking system  
+- A community forum  
+- A simplified law library  
+- Secure user authentication  
 
 ---
 
 ## 🌍 Vision  
 
-> “To democratize access to legal guidance by making legal information affordable, understandable, and universally accessible.”  
+> “To democratize access to legal guidance and empower individuals with knowledge about their rights and the law.”
 
 ---
 
@@ -27,29 +35,32 @@ It provides instant answers to legal queries using **Retrieval-Augmented Generat
 
 | Feature | Description |
 |----------|-------------|
-| 🤖 **AI Legal Chatbot** | Uses RAG with Gemini API to provide simplified, source-backed legal answers. |
-| 🧾 **Complaint Management** | File and track complaints under various legal categories. |
-| 📚 **Law Library** | Access categorized and simplified laws for easy understanding. |
-| 🔐 **Secure Authentication** | JWT + Role-based access control for users, lawyers, and admins. |
-| 📱 **Cross-Platform App** | Built with React Native — works on Android and iOS. |
+| 🤖 **AI Legal Chatbot** | RAG-powered chatbot using Gemini API and Qdrant Cloud for accurate, source-backed responses. |
+| 🧾 **Complaint Management System** | Enables users to file, manage, and track legal or civic complaints. |
+| 📚 **Digital Law Library** | Offers simplified and categorized legal information for general understanding. |
+| 💬 **Community Forum** | Interactive space for users to share experiences, discuss issues, and learn from peers. |
+| 🔐 **Secure Authentication** | JWT tokens and role-based access for users, lawyers, and administrators. |
+| 📱 **Cross-Platform Support** | Built using React Native for both Android and iOS platforms. |
 
 ---
 
 ## 🛠️ Tech Stack  
 
-| Layer | Technologies Used |
-|-------|-------------------|
+| Layer | Technologies |
+|-------|---------------|
 | **Frontend** | React Native |
 | **Backend** | Node.js, Express.js |
 | **Database** | MongoDB Atlas |
 | **AI & NLP** | Google Gemini API, Qdrant Cloud, HuggingFace Embeddings |
-| **Auth & Security** | JWT, Role-Based Access Control |
+| **Security** | JWT Authentication, Role-Based Access Control |
 | **Version Control** | Git & GitHub |
-| **Deployment** | Cloud & GitHub Pages |
+| **Deployment** | Cloud Hosting & GitHub |
 
 ---
 
 ## 🧩 System Architecture  
+
+```
 
 User
 │
@@ -57,24 +68,26 @@ User
 React Native (Frontend)
 │
 ▼
-Express.js + Node.js (Backend)
+Node.js + Express.js (Backend)
 │
 ▼
 Retrieval-Augmented Generation (RAG)
-│ ├── Qdrant Cloud → Retrieves relevant legal texts
-│ └── Gemini API → Generates AI-based responses
+│ ├── Qdrant Cloud → Retrieves legal documents
+│ └── Gemini API → Generates AI-based context responses
 │
 ▼
-MongoDB Atlas (Data Storage)
+MongoDB Atlas (Database)
 
+````
 
+---
 
 ## ⚙️ Installation & Setup  
 
 ### 🔧 Prerequisites  
 - Node.js v18 or higher  
-- MongoDB Atlas cluster  
-- Qdrant Cloud account  
+- MongoDB Atlas account  
+- Qdrant Cloud API key  
 - Google Gemini API key  
 
 ### 🧾 Steps  
@@ -88,11 +101,12 @@ cd MyLawyerApp
 npm install
 
 # 3️⃣ Configure Environment Variables
-# Create a .env file and add:
+# Create a .env file and include the following:
+
 MONGODB_URI=your_mongodb_connection_string
 QDRANT_API_KEY=your_qdrant_api_key
 GEMINI_API_KEY=your_gemini_api_key
-JWT_SECRET=your_secret_key
+JWT_SECRET=your_secret_token
 PORT=5000
 
 # 4️⃣ Run the Backend
@@ -101,73 +115,103 @@ npm start
 # 5️⃣ Run the Frontend (React Native)
 cd frontend
 npm start
-📱 Usage
-Login / Signup – Register as User, Lawyer, or Admin.
+````
 
-Ask Legal Questions – Chat with the AI bot using natural language.
+---
 
-File Complaints – Submit and track your legal cases.
+## 📱 Usage
 
-Access Law Library – Browse categorized laws and templates.
+* **Login / Sign Up** → Register as User, Lawyer, or Admin
+* **Ask Legal Questions** → Interact with AI chatbot in simple language
+* **File Complaints** → Submit, monitor, and manage cases
+* **Access Law Library** → Read categorized laws and rights information
+* **Join Community Forum** → Share insights and learn collaboratively
 
-Community Forum – Engage and discuss real-life legal experiences.
+---
 
-🧠 AI Chatbot Flow
+## 🧠 AI Chatbot Workflow
 
+```mermaid
+flowchart TD
 A[User Query] --> B[Sentence Embedding (MiniLM)]
 B --> C[Qdrant Vector Search]
 C --> D[Retrieve Relevant Legal Documents]
-D --> E[Gemini API: Generate Contextual Answer]
-E --> F[Response Displayed to User]
-Powered by Retrieval-Augmented Generation (RAG)
-Each answer is backed by verified legal documents — ensuring factual accuracy and reliability.
+D --> E[Gemini API: Generate Contextual Response]
+E --> F[Display Answer to User]
+```
 
-🔒 Security
-🔐 JWT Authentication for API access
+**Retrieval-Augmented Generation (RAG)** ensures every response is grounded in real legal data — improving accuracy, reliability, and user trust.
 
-🧱 Role-Based Access Control (RBAC) for different users
+---
 
-🧩 Data Encryption in MongoDB
+## 🔒 Security
 
-🌐 HTTPS communication between frontend & backend
+* 🔐 **JWT Authentication** for secure API access
+* 🧱 **Role-Based Access Control** for Users, Lawyers & Admins
+* 🧩 **Data Encryption** for sensitive legal data
+* 🌐 **HTTPS Communication** between frontend and backend
+* 🧭 **Anonymous Feedback** system for improving AI responses
 
-🧭 Anonymous Feedback collection to refine AI
+---
 
-🧪 Testing
-Test Type	Description
-Unit Testing	Checked individual React and Node modules
-Integration Testing	Tested data flow between AI, DB, and backend
-System Testing	Full-stack performance testing
-User Acceptance (UAT)	Real-user validation on Android devices
+## 🧪 Testing
 
-✅ Results:
+| Test Type               | Description                                     |
+| ----------------------- | ----------------------------------------------- |
+| **Unit Testing**        | Tested React and Node modules independently     |
+| **Integration Testing** | Verified data flow between API, DB, and AI      |
+| **System Testing**      | Evaluated app performance and reliability       |
+| **UAT**                 | Conducted user trials to validate app usability |
 
-98% test cases passed
+✅ **Results:**
 
-Average chatbot response: <10 seconds
+* 98% of test cases passed successfully
+* Average response time: < 10 seconds
+* Stable performance under concurrent usage
 
-High performance under concurrent load
+---
 
 
-🔮 Future Enhancements
-🌍 Multilingual Support (Kannada, Hindi, Tamil, etc.)
-🧑‍💼 Direct Lawyer-Client Consultation (via chat or video)
-🏛️ Integration with Gov Portals (DigiLocker, eCourts)
-📶 Offline Mode for rural accessibility
-📈 Analytics Dashboard for lawyers and admins
+## 🔮 Future Enhancements
 
-👩‍💻 Contributors
-Daksh Chandiramani (2341617)
-Dixitha V (2341623)	
-Sristi Vasani (2341661)	
-Dr. Smera C	Project Guide
+* 🌍 **Multilingual Support** → Kannada, Hindi, Tamil, etc.
+* 🧑‍💼 **Direct Lawyer-Client Consultation** → Secure chat or video sessions
+* 🏛️ **Integration with Gov Portals** → DigiLocker, eCourts, etc.
+* 📶 **Offline Access Mode** → For rural and low-connectivity users
+* 📊 **Analytics Dashboard** → For legal professionals and admins
 
-🏛️ Academic Details
-Developed as part of the V Semester BCA Mini Project (2025)
-Department of Computer Science
-CHRIST (Deemed to be University), Bangalore
+---
 
-🪪 License
-This project is licensed for academic and non-commercial use only.
-© 2025 Team MyLawyer. All rights reserved.
+## 👩‍💻 Contributors
 
+| Name                             | Role                     |
+| -------------------------------- | ------------------------ |
+| **Daksh Chandiramani (2341617)** | Frontend Developer       |
+| **Dixitha V (2341623)**          | Backend & AI Integration |
+| **Sristi Vasani (2341661)**      | Database & UI Design     |
+| **Dr. Smera C**                  | Project Supervisor       |
+
+---
+
+## 🏛️ Academic Information
+
+Developed as part of the **V Semester BCA Mini Project (2025)**
+**Department of Computer Science**
+**CHRIST (Deemed to be University), Bangalore**
+
+---
+
+## 🪪 License
+
+This project is developed for **academic and non-commercial use** only.
+© 2025 *Team MyLawyer*. All Rights Reserved.
+
+---
+
+
+```
+
+---
+
+Would you like me to also generate a **short GitHub repository description and tagline** (for the top of your repo page — under the project title)? It helps make the project look professional when others visit.
+```
