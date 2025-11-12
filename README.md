@@ -2,13 +2,13 @@
 
 ## Overview
 
-MyLawyer is a comprehensive AI-powered legal support platform designed to make legal assistance accessible to everyone in India. The system provides AI-driven legal advice, complaint management, community forums, and a digital legal library, all through a mobile-first user interface.
+MyLawyer is a comprehensive AI-powered legal support platform designed to make legal assistance accessible to everyone in India. The system provides AI-driven legal advice, complaint management,  and a digital legal library, all through a mobile-first user interface.
 
 ## Features
 
 ### 🤖 AI Legal Assistant
-- Get instant answers to legal questions in simple language
-- Context-aware legal advice powered by OpenAI GPT-4o
+- Get instant answers to legal questions in simple language is done using RAG implementation with the backend connected to MONGODB where the legal data is stored and then connected to OpenAI GPT-4o to generate answers to the asked asked by the user.
+- Context-aware legal advice powered by OpenAI GPT-4o 
 - Conversation history with auto-generated titles
 - Proper disclaimers and professional consultation recommendations
 
@@ -29,12 +29,6 @@ MyLawyer is a comprehensive AI-powered legal support platform designed to make l
 - Like and comment system
 - Community-driven content moderation
 - Safe space for sharing legal stories
-
-### 🔐 Secure Authentication
-- Replit Auth integration for secure login
-- Session management with PostgreSQL storage
-- User profile management
-- Protected routes and endpoints
 
 ## Technology Stack
 
