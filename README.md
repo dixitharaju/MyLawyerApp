@@ -113,9 +113,7 @@ Access Law Library – Browse categorized laws and templates.
 Community Forum – Engage and discuss real-life legal experiences.
 
 🧠 AI Chatbot Flow
-mermaid
-Copy code
-flowchart TD
+
 A[User Query] --> B[Sentence Embedding (MiniLM)]
 B --> C[Qdrant Vector Search]
 C --> D[Retrieve Relevant Legal Documents]
