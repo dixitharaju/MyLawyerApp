@@ -19,7 +19,6 @@ Using **Retrieval-Augmented Generation (RAG)** with **Google Gemini API** and **
 The system integrates:
 - A smart AI chatbot for legal queries  
 - A complaint filing and tracking system  
-- A community forum  
 - A simplified law library  
 - Secure user authentication  
 
@@ -38,7 +37,6 @@ The system integrates:
 | 🤖 **AI Legal Chatbot** | RAG-powered chatbot using Gemini API and Qdrant Cloud for accurate, source-backed responses. |
 | 🧾 **Complaint Management System** | Enables users to file, manage, and track legal or civic complaints. |
 | 📚 **Digital Law Library** | Offers simplified and categorized legal information for general understanding. |
-| 💬 **Community Forum** | Interactive space for users to share experiences, discuss issues, and learn from peers. |
 | 🔐 **Secure Authentication** | JWT tokens and role-based access for users, lawyers, and administrators. |
 | 📱 **Cross-Platform Support** | Built using React Native for both Android and iOS platforms. |
 
@@ -206,12 +204,4 @@ Developed as part of the **V Semester BCA Mini Project (2025)**
 This project is developed for **academic and non-commercial use** only.
 © 2025 *Team MyLawyer*. All Rights Reserved.
 
----
 
-
-```
-
----
-
-Would you like me to also generate a **short GitHub repository description and tagline** (for the top of your repo page — under the project title)? It helps make the project look professional when others visit.
-```
